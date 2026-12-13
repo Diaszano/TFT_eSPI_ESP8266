@@ -11,6 +11,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class CIConfigTests(unittest.TestCase):
+    def test_native_tidy_uses_the_baseline_runner(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/lint.yml").read_text())
+        self.assertEqual(workflow["jobs"]["lint"]["runs-on"], "ubuntu-24.04")
+
     def test_lint_workflow_uses_valid_python_module_commands(self):
         workflow = (ROOT / ".github/workflows/lint.yml").read_text()
         self.assertNotIn("python -m python -m", workflow)
@@ -20,7 +24,7 @@ class CIConfigTests(unittest.TestCase):
     def test_python_workflows_use_mise_and_uv_lock(self):
         for name in ("build", "codeql", "docs", "fuzz", "hardware-validation-offline", "lint", "simulator"):
             workflow = (ROOT / f".github/workflows/{name}.yml").read_text()
-            self.assertIn("jdx/mise-action@9149ea85001c7435d5a66bb127d6a1b6227cb0a5", workflow, name)
+            self.assertIn("jdx/mise-action@08ae2a091c038e1e05ec6f5115dc5c69d5a2a6b8", workflow, name)
             self.assertIn("uv sync --locked", workflow, name)
             self.assertNotIn("actions/setup-python", workflow, name)
             self.assertNotIn("requirements-dev.txt", workflow, name)
@@ -155,7 +159,7 @@ class CIConfigTests(unittest.TestCase):
         steps = job["steps"]
         step_commands = [s.get("run", "") for s in steps]
         self.assertTrue(any("python3 tests/host/run.py --case scroll --fuzz" in cmd for cmd in step_commands))
-        self.assertIn("actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08", workflow_text)
+        self.assertIn("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9", workflow_text)
         self.assertIn("schedule:", workflow_text)
         self.assertIn("workflow_dispatch:", workflow_text)
 
