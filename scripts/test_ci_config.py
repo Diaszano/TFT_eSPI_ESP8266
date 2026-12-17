@@ -20,7 +20,7 @@ class CIConfigTests(unittest.TestCase):
         self.assertIn("uv sync --locked", workflow)
 
     def test_python_workflows_use_mise_and_uv_lock(self):
-        for name in ("build", "codeql", "docs", "fuzz", "hardware-validation-offline", "lint", "simulator"):
+        for name in ("build", "docs", "fuzz", "hardware-validation-offline", "lint", "simulator"):
             workflow = (ROOT / f".github/workflows/{name}.yml").read_text()
             # Any full commit SHA: Dependabot moves the pin
             self.assertRegex(workflow, r"jdx/mise-action@[0-9a-f]{40}\b", name)
@@ -34,11 +34,24 @@ class CIConfigTests(unittest.TestCase):
         self.assertIn('tar -xzf "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" gitleaks', workflow)
         self.assertIn("gitleaks dir . --redact", workflow)
 
-    def test_codeql_context_uses_job_id(self):
-        workflow = (ROOT / ".github/workflows/codeql.yml").read_text()
-        job = re.search(r"(?ms)^  analyze:\n(.*?)(?=^  [a-z][a-z0-9-]*:|\Z)", workflow)
-        self.assertIsNotNone(job)
-        self.assertNotRegex(job.group(1), r"(?m)^    name:")
+    def test_codeql_runs_the_shared_security_workflow(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/codeql.yml").read_text())
+        self.assertEqual(workflow["permissions"], {})
+        job = workflow["jobs"]["analyze"]
+        # The required check is "<job id> / <job name of the shared workflow>"
+        self.assertNotIn("name", job)
+        self.assertEqual(job["uses"], "Diaszano/workflows/.github/workflows/security.yml@v2")
+        self.assertEqual(job["permissions"], {"actions": "read", "contents": "read", "security-events": "write"})
+        inputs = job["with"]
+        self.assertIs(inputs["gitleaks"], False)
+        self.assertIs(inputs["dependency-review"], False)
+        self.assertEqual(inputs["codeql-languages"], "c-cpp")
+        self.assertEqual(inputs["codeql-queries"], "")
+        self.assertEqual(inputs["codeql-build"].splitlines(), [
+            'uv sync --locked --python "$(mise which python)"',
+            "make build-Colour_Test",
+            "make build",
+        ])
 
     def test_ruleset_targets_branch_and_default_branch_ref(self):
         ruleset = json.loads((ROOT / ".github/rulesets/main.json").read_text())
@@ -47,7 +60,7 @@ class CIConfigTests(unittest.TestCase):
         required_checks = next(rule for rule in ruleset["rules"] if rule["type"] == "required_status_checks")["parameters"]["required_status_checks"]
         self.assertEqual(
             [check["context"] for check in required_checks],
-            ["build", "arduino-build", "lint", "arduino-lint", "pio-pack", "pr-checks", "docs", "analyze"],
+            ["build", "arduino-build", "lint", "arduino-lint", "pio-pack", "pr-checks", "docs", "analyze / CodeQL"],
         )
         self.assertTrue(all(check["integration_id"] == 15368 for check in required_checks))
 

@@ -64,7 +64,7 @@
             "integration_id": 15368
           },
           {
-            "context": "analyze",
+            "context": "analyze / CodeQL",
             "integration_id": 15368
           }
         ]

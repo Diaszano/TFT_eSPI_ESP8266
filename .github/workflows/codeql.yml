@@ -10,21 +10,19 @@ permissions: {}
 
 jobs:
   analyze:
-    runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
       security-events: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
-        with:
-          languages: c-cpp
-          build-mode: manual
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-      - run: uv sync --locked --python "$(mise which python)"
-      - run: make build-Colour_Test
-      - run: make build
-      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+    uses: Diaszano/workflows/.github/workflows/security.yml@v2
+    with:
+      # Secret scan stays in lint.yml and there was no dependency review: CodeQL only
+      gitleaks: false
+      dependency-review: false
+      codeql-languages: c-cpp
+      # Empty keeps CodeQL's default suite, as before
+      codeql-queries: ''
+      codeql-build: |
+        uv sync --locked --python "$(mise which python)"
+        make build-Colour_Test
+        make build
