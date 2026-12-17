@@ -12,9 +12,6 @@ def versions(root: pathlib.Path) -> dict[str, str]:
     if match is None:
         raise ValueError("library.properties: missing version")
     result["library.properties"] = match.group(1)
-    manifest = root / ".release-please-manifest.json"
-    if manifest.exists():
-        result[manifest.name] = json.loads(manifest.read_text())["."]
     return result
 
 

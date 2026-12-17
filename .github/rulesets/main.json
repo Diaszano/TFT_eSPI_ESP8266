@@ -56,7 +56,7 @@
             "integration_id": 15368
           },
           {
-            "context": "pr-title",
+            "context": "pr-checks",
             "integration_id": 15368
           },
           {

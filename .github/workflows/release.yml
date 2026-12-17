@@ -1,0 +1,24 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # semantic-release commits "chore(release): X [skip ci]" with library.json, library.properties
+  # and CHANGELOG.md straight to main, tags vX and creates the GitHub release
+  release:
+    uses: Diaszano/workflows/.github/workflows/release.yml@v2
+    with:
+      install: uv sync --locked --python "$(mise which python)"
+      verify: mise run ci
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

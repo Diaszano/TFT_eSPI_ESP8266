@@ -32,13 +32,6 @@ jobs:
           echo "$PWD" >> "$GITHUB_PATH"
       - run: uv run -- pre-commit run --all-files --show-diff-on-failure
       - run: gitleaks dir . --redact
-      - name: Check conventional branch and commit messages
-        if: github.event_name == 'pull_request'
-        env:
-          PR_BRANCH: ${{ github.head_ref }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: uv run python3 scripts/check_conventional.py "$PR_BRANCH" "$PR_BASE_SHA" "$PR_HEAD_SHA"
       - run: make format-check
       - run: make test-native
       - run: make tidy-native
@@ -79,12 +72,14 @@ jobs:
       - run: uv sync --locked --python "$(mise which python)"
       - run: make package-check
 
-  pr-title:
+  # The job id is the check name the main ruleset requires: do not rename it or give it a name
+  pr-checks:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
+      contents: read
       pull-requests: read
     steps:
-      - uses: amannn/action-semantic-pull-request@48f256284bd46cdaab1048c3721360e808335d50 # v6.1.1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate branch name, PR title and commits
+        uses: Diaszano/workflows/actions/pr-checks@v2

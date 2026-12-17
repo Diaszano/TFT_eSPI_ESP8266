@@ -28,13 +28,9 @@ class CheckVersionTests(unittest.TestCase):
         (self.root / "library.properties").write_text("version=1.0.1\n")
         self.assertNotEqual(*check_version.versions(self.root).values())
 
-    def test_manifest_included(self):
-        (self.root / ".release-please-manifest.json").write_text(json.dumps({".": "1.0.0"}))
-        self.assertEqual(len(check_version.versions(self.root)), 3)
-
-    def test_properties_with_release_please_markers(self):
+    def test_properties_with_comment_lines(self):
         (self.root / "library.properties").write_text(
-            "# x-release-please-start-version\nversion=1.2.3\n# x-release-please-end\n"
+            "# comment\nversion=1.2.3\n# comment\n"
         )
         self.assertEqual(check_version.versions(self.root)["library.properties"], "1.2.3")
 
