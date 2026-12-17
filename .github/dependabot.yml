@@ -36,3 +36,7 @@ updates:
       dependencies:
         patterns: ['*']
         update-types: ['minor', 'patch']
+    ignore:
+      # Bumped by hand: scripts/analysis.py and scripts/analysis-native-baseline.json pin the
+      # exact version, and 23.x adds bugprone-signed-bitwise findings that need review
+      - dependency-name: clang-tidy
