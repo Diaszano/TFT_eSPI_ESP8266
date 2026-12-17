@@ -1,3 +1,25 @@
 [tools]
 python = "3.14.7"
 uv = "0.13.1"
+actionlint = "1.7.12"
+shellcheck = "0.12.0" # actionlint runs it on the workflow scripts
+
+# Wrappers of the gates the lint and build workflows run step by step; "make setup" comes first.
+# Left to those workflows: pre-commit (needs gitleaks on PATH) and tidy-native (its baseline
+# records the Ubuntu 24.04 compiler).
+[tasks.fmt-check]
+run = "make format-check"
+
+[tasks.lint]
+run = ["actionlint", "make check-version"]
+
+[tasks.test]
+run = ["make test-native", "make test-host", "make test-python"]
+
+[tasks.build]
+# Both run PlatformIO, which must not install its packages from two processes at once
+wait_for = ["test"]
+run = "make build"
+
+[tasks.ci]
+depends = ["fmt-check", "lint", "test", "build"]

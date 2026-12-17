@@ -1,0 +1,7 @@
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # The shared base of the same owner is followed by its major tag; everything else by SHA
+        'Diaszano/workflows/*': ref-pin
+        '*': hash-pin

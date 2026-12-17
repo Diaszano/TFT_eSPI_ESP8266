@@ -4,8 +4,6 @@ import unittest
 import yaml
 from pathlib import Path
 
-from scripts.check_conventional import is_conventional_branch, is_conventional_commit
-
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -48,7 +46,7 @@ class CIConfigTests(unittest.TestCase):
         required_checks = next(rule for rule in ruleset["rules"] if rule["type"] == "required_status_checks")["parameters"]["required_status_checks"]
         self.assertEqual(
             [check["context"] for check in required_checks],
-            ["build", "arduino-build", "lint", "arduino-lint", "pio-pack", "pr-title", "docs", "analyze"],
+            ["build", "arduino-build", "lint", "arduino-lint", "pio-pack", "pr-checks", "docs", "analyze"],
         )
         self.assertTrue(all(check["integration_id"] == 15368 for check in required_checks))
 
@@ -61,43 +59,33 @@ class CIConfigTests(unittest.TestCase):
         self.assertEqual(ruleset["conditions"]["ref_name"]["include"], ["~ALL"])
         for branch in ("feat/add-display", "fix/st7789-init", "main", "codex/execute-all-plans",
                        "codex/physical-hardware-validation",
-                       "dependabot/github_actions/actions-08422bfd53", "release-please--branches--main"):
+                       "dependabot/github_actions/actions-08422bfd53", "ci/update-mise-tools"):
             self.assertRegex(branch, branch_pattern)
-        for branch in ("feature/add-display", "Feat/add-display", "feat/Add-Display"):
+        for branch in ("feature/add-display", "Feat/add-display", "feat/Add-Display", "release-please--branches--main"):
             self.assertNotRegex(branch, branch_pattern)
 
-        for message in ("feat: add display", "fix(st7789): initialize panel", "refactor!: change API"):
+        for message in ("feat: add display", "fix(st7789): initialize panel", "refactor!: change API",
+                        "chore(release): 1.3.2 [skip ci]"):
             self.assertRegex(message, commit_pattern)
         for message in ("Add display", "Feat: add display", "fix: ", "feat add display"):
             self.assertNotRegex(message, commit_pattern)
 
-    def test_conventional_branch_and_commit_formats(self):
-        for branch in ("feat/add-display", "fix/st7789-init", "main", "codex/execute-all-plans",
-                       "codex/physical-hardware-validation",
-                       "dependabot/github_actions/actions-08422bfd53", "release-please--branches--main"):
-            self.assertTrue(is_conventional_branch(branch), branch)
-        for branch in ("feature/add-display", "Feat/add-display", "feat/Add-Display"):
-            self.assertFalse(is_conventional_branch(branch), branch)
+    def test_pull_requests_are_checked_by_the_shared_action(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/lint.yml").read_text())
+        job = workflow["jobs"]["pr-checks"]
+        self.assertNotIn("name", job)
+        self.assertEqual(job["if"], "github.event_name == 'pull_request'")
+        self.assertEqual([step["uses"] for step in job["steps"]], ["Diaszano/workflows/actions/pr-checks@v2"])
+        self.assertNotIn("pr-title", workflow["jobs"])
 
-        for message in ("feat: add display", "fix(st7789): initialize panel", "refactor!: change API"):
-            self.assertTrue(is_conventional_commit(message), message)
-        for message in ("Add display", "Feat: add display", "fix: ", "feat add display"):
-            self.assertFalse(is_conventional_commit(message), message)
-
-    def test_lint_enforces_conventions_on_pull_requests(self):
-        workflow = (ROOT / ".github/workflows/lint.yml").read_text()
-        self.assertIn("fetch-depth: 0", workflow)
-        self.assertIn("scripts/check_conventional.py", workflow)
-
-    def test_release_please_manifest_has_root_package(self):
-        config = json.loads((ROOT / "release-please-config.json").read_text())
-        self.assertIn(".", config["packages"])
-        self.assertEqual(config["packages"]["."]["release-type"], "simple")
-
-    def test_release_sync_checks_out_same_repository_head_branch(self):
-        workflow = (ROOT / ".github/workflows/release-please.yml").read_text()
-        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", workflow)
-        self.assertIn("ref: ${{ github.head_ref }}", workflow)
+    def test_release_runs_semantic_release_on_main(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
+        self.assertEqual(workflow[True]["push"]["branches"], ["main"])
+        self.assertEqual(workflow["permissions"], {"contents": "read"})
+        job = workflow["jobs"]["release"]
+        self.assertEqual(job["uses"], "Diaszano/workflows/.github/workflows/release.yml@v2")
+        self.assertFalse((ROOT / "release-please-config.json").exists())
+        self.assertFalse((ROOT / ".github/workflows/release-please.yml").exists())
 
     def test_docs_concurrency_is_scoped_by_ref(self):
         workflow = (ROOT / ".github/workflows/docs.yml").read_text()

@@ -60,3 +60,6 @@ CLAUDE.local.md
 .cursor/cache/
 .continue/
 .codeium/
+
+# Worktrunk worktrees
+.worktrees/

@@ -1,13 +1,38 @@
+# Tools pinned in mise.toml are not covered here: .github/workflows/mise-tools.yml bumps them.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: America/Sao_Paulo
+    # Skip releases younger than a week to dodge compromised or broken publishes
     cooldown:
       default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
     groups:
       actions:
         patterns: ['*']
+
+  # Development tools of pyproject.toml (PlatformIO, pre-commit, clang); nothing here ships in
+  # the library, so the updates do not cut a release
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 7
     commit-message:
-      prefix: ci
+      prefix: build
+      include: scope
+    groups:
+      dependencies:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
