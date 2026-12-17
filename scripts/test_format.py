@@ -11,9 +11,9 @@ SPEC.loader.exec_module(format)
 
 class FormatTests(unittest.TestCase):
     def test_version_is_exact(self):
-        format.require_version("clang-format version 23.1.2")
+        format.require_version(f"clang-format version {format.VERSION}")
         with self.assertRaises(ValueError):
-            format.require_version("clang-format version 23.1.3")
+            format.require_version(f"clang-format version {format.VERSION}0")
 
     def test_suffix_selection_and_exclusions(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -39,7 +39,7 @@ class FormatTests(unittest.TestCase):
             seen = []
             original = subprocess.run
             try:
-                subprocess.run = lambda args, **kwargs: seen.extend(args) or subprocess.CompletedProcess(args, 0, "clang-format version 23.1.2\n")
+                subprocess.run = lambda args, **kwargs: seen.extend(args) or subprocess.CompletedProcess(args, 0, f"clang-format version {format.VERSION}\n")
                 format.run_files(root, ["space name.cpp"], write=False, executable="clang-format")
             finally:
                 subprocess.run = original

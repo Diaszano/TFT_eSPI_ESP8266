@@ -22,7 +22,8 @@ class CIConfigTests(unittest.TestCase):
     def test_python_workflows_use_mise_and_uv_lock(self):
         for name in ("build", "codeql", "docs", "fuzz", "hardware-validation-offline", "lint", "simulator"):
             workflow = (ROOT / f".github/workflows/{name}.yml").read_text()
-            self.assertIn("jdx/mise-action@08ae2a091c038e1e05ec6f5115dc5c69d5a2a6b8", workflow, name)
+            # Any full commit SHA: Dependabot moves the pin
+            self.assertRegex(workflow, r"jdx/mise-action@[0-9a-f]{40}\b", name)
             self.assertIn("uv sync --locked", workflow, name)
             self.assertNotIn("actions/setup-python", workflow, name)
             self.assertNotIn("requirements-dev.txt", workflow, name)
@@ -147,7 +148,7 @@ class CIConfigTests(unittest.TestCase):
         steps = job["steps"]
         step_commands = [s.get("run", "") for s in steps]
         self.assertTrue(any("python3 tests/host/run.py --case scroll --fuzz" in cmd for cmd in step_commands))
-        self.assertIn("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9", workflow_text)
+        self.assertRegex(workflow_text, r"actions/upload-artifact@[0-9a-f]{40}\b")
         self.assertIn("schedule:", workflow_text)
         self.assertIn("workflow_dispatch:", workflow_text)
 

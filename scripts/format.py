@@ -6,6 +6,10 @@ import re
 import subprocess
 import sys
 
+# Single source of the pin: Dependabot bumps pyproject.toml and nothing else
+VERSION = re.search(
+    r'"clang-format==([0-9.]+)"', pathlib.Path(__file__).resolve().parent.parent.joinpath("pyproject.toml").read_text()
+).group(1)
 SUFFIXES = {".c", ".cc", ".cpp", ".h", ".hpp", ".ino", ".inc", ".ipp"}
 EXCLUDED = (
     "User_Setup.h",
@@ -37,8 +41,8 @@ def selected_files(root: pathlib.Path, paths: list[str] | None = None) -> list[s
 
 
 def require_version(version_output: str) -> None:
-    if not re.search(r"\bclang-format version 23\.1\.2\b", version_output):
-        raise ValueError(f"clang-format 23.1.2 is required, found: {version_output.strip()}")
+    if not re.search(rf"\bclang-format version {re.escape(VERSION)}\b", version_output):
+        raise ValueError(f"clang-format {VERSION} is required, found: {version_output.strip()}")
 
 
 def run_files(root: pathlib.Path, paths: list[str], write: bool, executable: str = "clang-format") -> int:
