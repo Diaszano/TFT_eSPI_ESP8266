@@ -7,9 +7,9 @@ dependencies = []
 [dependency-groups]
 dev = [
     "platformio==6.2.0",
-    "starlette>=1.3.1,<2",
-    "pre-commit==4.6.2",
-    "clang-format==23.1.2",
+    "starlette>=1.10.0,<2",
+    "pre-commit==4.7.0",
+    "clang-format==23.1.5",
     "clang-tidy==22.1.8",
 ]
 
